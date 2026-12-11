@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - Pi 3 IoT Monitor{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Left Column: Web Form -->
+    <div class="col-md-4 mb-4">
+        <div class="card shadow-sm">
+            <div class="card-header bg-success text-white">Log Sensor Reading</div>
+            <div class="card-body">
+                <form method="POST">
+                    {{ form.hidden_tag() }}
+                    <div class="mb-3">
+                        {{ form.node_name.label(class="form-label") }}
+                        {{ form.node_name(class="form-control") }}
+                    </div>
+                    <div class="mb-3">
+                        {{ form.sensor_type.label(class="form-label") }}
+                        {{ form.sensor_type(class="form-select") }}
+                    </div>
+                    <div class="mb-3">
+                        {{ form.value.label(class="form-label") }}
+                        {{ form.value(class="form-control", placeholder="e.g. 23.5") }}
+                        {% for error in form.value.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    <div class="mb-3">
+                        {{ form.actuator_state.label(class="form-label") }}
+                        {{ form.actuator_state(class="form-select") }}
+                    </div>
+                    {{ form.submit(class="btn btn-success w-100") }}
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: SQLite Database Records -->
+    <div class="col-md-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+                <span>Stored Telemetry Logs (SQLite)</span>
+                <span class="badge bg-secondary">{{ readings|length }} records</span>
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-striped table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Node</th>
+                            <th>Sensor</th>
+                            <th>Value</th>
+                            <th>Relay</th>
+                            <th>Timestamp (UTC)</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in readings %}
+                        <tr>
+                            <td>{{ r.node_name }}</td>
+                            <td>{{ r.sensor_type }}</td>
+                            <td><strong>{{ r.value }} {{ r.unit }}</strong></td>
+                            <td>
+                                <span class="badge bg-{{ 'success' if r.actuator_state == 'ON' else 'secondary' }}">
+                                    {{ r.actuator_state }}
+                                </span>
+                            </td>
+                            <td><small>{{ r.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</small></td>
+                            <td class="d-flex gap-1">
+                                <form action="{{ url_for('toggle_actuator', reading_id=r.id) }}" method="POST">
+                                    <button type="submit" class="btn btn-sm btn-outline-primary">Toggle</button>
+                                </form>
+                                <form action="{{ url_for('delete_reading', reading_id=r.id) }}" method="POST">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Del</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" class="text-center text-muted py-4">No sensor readings recorded yet.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
